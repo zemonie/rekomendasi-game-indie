@@ -30,6 +30,13 @@ div[data-testid="stMetric"] { background: rgba(255,255,255,.06); border: 1px sol
 div[data-testid="stMetricLabel"] { color: #bfdbfe; }
 div[data-testid="stMetricValue"] { color: white; }
 label, .stSelectbox label, .stSlider label { color: #e5e7eb !important; font-weight: 700; }
+header[data-testid="stHeader"] { background: transparent !important; }
+div[data-testid="stExpander"] { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; overflow: hidden; }
+div[data-testid="stExpander"] summary { background: #162033 !important; color: #ffffff !important; }
+div[data-testid="stExpander"] summary p { color: #ffffff !important; font-weight: 700; }
+div[data-testid="stExpander"] summary svg { fill: #ffffff !important; color: #ffffff !important; }
+.stDownloadButton button { background: #2563eb !important; color: white !important; border: 1px solid #60a5fa !important; border-radius: 12px !important; font-weight: 700 !important; }
+.stDownloadButton button:hover { background: #1d4ed8 !important; color: white !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -97,8 +104,8 @@ with st.container(border=True):
     st.subheader("1. Pilih game favorit dan batas harga")
     left, middle, right = st.columns([2.2, 1.2, 1])
     game_names = sorted(df["name"].dropna().unique().tolist())
-    most_popular = df.sort_values("recommendations", ascending=False).iloc[0]["name"]
-    default_index = game_names.index(most_popular) if most_popular in game_names else 0
+    default_game = "Terraria"
+    default_index = game_names.index(default_game) if default_game in game_names else 0
     with left:
         selected_name = st.selectbox("Game indie favorit", game_names, index=default_index, help="Ketik nama game untuk mencari lebih cepat.")
     with middle:
@@ -161,13 +168,17 @@ else:
         display_df = pd.DataFrame({
             "Nama Game": result["name"].values,
             "Genre": [", ".join(clean_genres(x)) or "-" for x in result["genres"]],
-            "Tag": ["; ".join(clean_tags(x)) for x in result["tags"]],
             "Harga (USD)": result["price"].values,
-            "Rekomendasi Pengguna": result["recommendations"].astype(int).values,
             "Kemiripan": [f"{x*100:.2f}%" for x in result["similarity"]],
-            "Kesamaan Genre/Tag": [", ".join(x) if x else "-" for x in result["common"]],
+            "Kesamaan Genre/Tag": [", ".join(x[:6]) if x else "-" for x in result["common"]],
         })
-        st.dataframe(display_df, use_container_width=True, hide_index=True)
+        st.dataframe(display_df, use_container_width=True, hide_index=True, column_config={
+            "Nama Game": st.column_config.TextColumn(width="medium"),
+            "Genre": st.column_config.TextColumn(width="medium"),
+            "Harga (USD)": st.column_config.NumberColumn(format="$%.2f", width="small"),
+            "Kemiripan": st.column_config.TextColumn(width="small"),
+            "Kesamaan Genre/Tag": st.column_config.TextColumn(width="large"),
+        })
         st.download_button("Unduh hasil rekomendasi (CSV)", display_df.to_csv(index=False).encode("utf-8"), "hasil_rekomendasi.csv", "text/csv")
 
 with st.expander("Cara kerja sistem"):
