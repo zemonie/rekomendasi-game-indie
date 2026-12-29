@@ -1,0 +1,10 @@
+Tahap,Jumlah Data
+Data awal,89618
+Setelah nama kosong dibuang,89618
+Setelah filter genre Indie,63189
+Setelah genre/tag kosong dibuang,52383
+Setelah harga tidak valid dibuang,52383
+Setelah duplikat dibuang,51999
+Setelah filter rekomendasi >= 50,10498
+Setelah aplikasi non-game dibuang,10481
+Data akhir yang digunakan,10481
