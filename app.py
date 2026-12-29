@@ -28,10 +28,14 @@ def split_items(text):
 
 def common_items(selected, candidate):
     selected_genres = {g.lower() for g in split_items(selected["genres"]) if g.lower() != "indie"}
-    selected_tags = {t.lower() for t in split_items(selected["tags"])}
+    selected_tags = {t.lower() for t in split_items(selected["tags"]) if t.lower() != "indie"}
     common_genres = [g for g in split_items(candidate["genres"]) if g.lower() in selected_genres]
     common_tags = [t for t in split_items(candidate["tags"]) if t.lower() in selected_tags]
-    return ", ".join(common_genres + common_tags) or "-"
+    hasil = []
+    for item in common_genres + common_tags:
+        if item.lower() not in [x.lower() for x in hasil]:
+            hasil.append(item)
+    return ", ".join(hasil) or "-"
 
 try:
     df = load_data()
@@ -74,7 +78,8 @@ selected_genres = [g for g in split_items(selected["genres"]) if g.lower() != "i
 info1.write(f"**Kategori:** Indie  \n**Genre:** {', '.join(selected_genres) if selected_genres else '-'}")
 info2.write(f"**Harga:** ${selected['price']:.2f}")
 info3.write(f"**Rekomendasi pengguna:** {int(selected['recommendations']):,}")
-st.write(f"**Tag:** {selected['tags']}")
+selected_tags_tampil = [t for t in split_items(selected["tags"]) if t.lower() != "indie"]
+st.write(f"**Tag:** {'; '.join(selected_tags_tampil)}")
 
 similarity = cosine_similarity(tfidf_matrix[selected_index], tfidf_matrix).flatten()
 result = df.copy()
@@ -90,7 +95,8 @@ else:
     result["Kemiripan"] = (result["similarity"] * 100).round(2).astype(str) + "%"
     result["Kesamaan genre/tag"] = result.apply(lambda row: common_items(selected, row), axis=1)
     result["genre_tampil"] = result["genres"].apply(lambda x: ", ".join([g for g in split_items(x) if g.lower() != "indie"]) or "-")
-    display_df = result[["name", "genre_tampil", "tags", "price", "recommendations", "Kemiripan", "Kesamaan genre/tag"]].copy()
+    result["tag_tampil"] = result["tags"].apply(lambda x: "; ".join([t for t in split_items(x) if t.lower() != "indie"]))
+    display_df = result[["name", "genre_tampil", "tag_tampil", "price", "recommendations", "Kemiripan", "Kesamaan genre/tag"]].copy()
     display_df.columns = ["Nama Game", "Genre", "Tag", "Harga (USD)", "Rekomendasi Pengguna", "Kemiripan", "Kesamaan Genre/Tag"]
     st.dataframe(display_df, use_container_width=True, hide_index=True)
 
