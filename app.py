@@ -70,7 +70,8 @@ selected = df.loc[selected_index]
 
 st.subheader("Game yang dipilih")
 info1, info2, info3 = st.columns(3)
-info1.write(f"**Genre:** {selected['genres']}")
+selected_genres = [g for g in split_items(selected["genres"]) if g.lower() != "indie"]
+info1.write(f"**Kategori:** Indie  \n**Genre:** {', '.join(selected_genres) if selected_genres else '-'}")
 info2.write(f"**Harga:** ${selected['price']:.2f}")
 info3.write(f"**Rekomendasi pengguna:** {int(selected['recommendations']):,}")
 st.write(f"**Tag:** {selected['tags']}")
@@ -88,7 +89,8 @@ if result.empty:
 else:
     result["Kemiripan"] = (result["similarity"] * 100).round(2).astype(str) + "%"
     result["Kesamaan genre/tag"] = result.apply(lambda row: common_items(selected, row), axis=1)
-    display_df = result[["name", "genres", "tags", "price", "recommendations", "Kemiripan", "Kesamaan genre/tag"]].copy()
+    result["genre_tampil"] = result["genres"].apply(lambda x: ", ".join([g for g in split_items(x) if g.lower() != "indie"]) or "-")
+    display_df = result[["name", "genre_tampil", "tags", "price", "recommendations", "Kemiripan", "Kesamaan genre/tag"]].copy()
     display_df.columns = ["Nama Game", "Genre", "Tag", "Harga (USD)", "Rekomendasi Pengguna", "Kemiripan", "Kesamaan Genre/Tag"]
     st.dataframe(display_df, use_container_width=True, hide_index=True)
 
