@@ -4,9 +4,9 @@ import streamlit as st
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-st.set_page_config(page_title="Rekomendasi Game Indie Steam", page_icon="🎮", layout="wide")
+st.set_page_config(page_title="Rekomendasi Game Simulasi Steam", page_icon="🎮", layout="wide")
 
-DATA_PATH = "data/indie_games_clean.csv"
+DATA_PATH = "data/simulation_games_clean.csv"
 
 st.markdown("""
 <style>
@@ -58,11 +58,13 @@ def build_model(feature_text):
 def split_items(text):
     return [x.strip() for x in str(text).split(";") if x.strip()]
 
+LABEL_DIKELUARKAN = {"simulation", "indie", "early access"}
+
 def clean_genres(text):
-    return [g for g in split_items(text) if g.lower() != "indie"]
+    return [g for g in split_items(text) if g.lower() not in LABEL_DIKELUARKAN]
 
 def clean_tags(text):
-    return [t for t in split_items(text) if t.lower() != "indie"]
+    return [t for t in split_items(text) if t.lower() not in LABEL_DIKELUARKAN]
 
 def common_items(selected, candidate):
     selected_genres = {g.lower() for g in clean_genres(selected["genres"])}
@@ -81,33 +83,33 @@ def chips(items, css_class="chip"):
 try:
     df = load_data()
 except FileNotFoundError:
-    st.error("File data/indie_games_clean.csv belum ditemukan.")
+    st.error("File data/simulation_games_clean.csv belum ditemukan.")
     st.stop()
 
 vectorizer, tfidf_matrix = build_model(df["feature_text"])
 
 st.markdown("""
 <div class="hero">
-  <h1>🎮 Sistem Rekomendasi Game Indie Steam</h1>
-  <p>Pilih satu game indie favorit, atur batas harga, lalu sistem akan mencarikan game lain yang paling mirip berdasarkan genre dan tag menggunakan Cosine Similarity.</p>
+  <h1>🎮 Sistem Rekomendasi Game Simulasi Steam</h1>
+  <p>Pilih satu game simulasi favorit, atur batas harga, lalu sistem akan mencarikan game simulasi lain yang paling mirip berdasarkan genre pendamping dan tag menggunakan Cosine Similarity.</p>
 </div>
 """, unsafe_allow_html=True)
 
 col1, col2, col3, col4 = st.columns(4)
-col1.metric("Game Indie", f"{len(df):,}".replace(",", "."))
+col1.metric("Game Simulasi", f"{len(df):,}".replace(",", "."))
 col2.metric("Harga Median", f"${df['price'].median():.2f}")
 col3.metric("Game Gratis", f"{int((df['price'] == 0).sum()):,}".replace(",", "."))
-col4.metric("Precision@5", "95,4%")
+col4.metric("Precision@5", "88,8%")
 
 st.write("")
 with st.container(border=True):
     st.subheader("1. Pilih game favorit dan batas harga")
     left, middle, right = st.columns([2.2, 1.2, 1])
     game_names = sorted(df["name"].dropna().unique().tolist())
-    default_game = "Terraria"
+    default_game = "Euro Truck Simulator 2"
     default_index = game_names.index(default_game) if default_game in game_names else 0
     with left:
-        selected_name = st.selectbox("Game indie favorit", game_names, index=default_index, help="Ketik nama game untuk mencari lebih cepat.")
+        selected_name = st.selectbox("Game simulasi favorit", game_names, index=default_index, help="Ketik nama game untuk mencari lebih cepat.")
     with middle:
         max_slider = max(10, min(60, int(df["price"].quantile(0.99)) + 1))
         budget = st.slider("Batas harga maksimum (USD)", 0, max_slider, min(20, max_slider), 1)
@@ -123,8 +125,8 @@ st.subheader("2. Game yang dipilih")
 st.markdown(f"""
 <div class="card">
   <div class="game-title">{html.escape(str(selected['name']))}</div>
-  <div class="muted"><b>Kategori:</b> Indie &nbsp;•&nbsp; <b>Harga:</b> ${selected['price']:.2f} &nbsp;•&nbsp; <b>Rekomendasi pengguna:</b> {int(selected['recommendations']):,}</div>
-  <div style="margin-top:14px;"><b>Genre</b><br>{chips(selected_genres) if selected_genres else '-'}</div>
+  <div class="muted"><b>Genre utama:</b> Simulation &nbsp;•&nbsp; <b>Harga:</b> ${selected['price']:.2f} &nbsp;•&nbsp; <b>Rekomendasi pengguna:</b> {int(selected['recommendations']):,}</div>
+  <div style="margin-top:14px;"><b>Genre pendamping</b><br>{chips(selected_genres) if selected_genres else '-'}</div>
   <div style="margin-top:10px;"><b>Tag</b><br>{chips(selected_tags, 'tag-chip')}</div>
 </div>
 """.replace(",", "."), unsafe_allow_html=True)
@@ -137,7 +139,7 @@ result = result[result["price"] <= budget]
 result = result.sort_values(["similarity", "recommendations"], ascending=[False, False]).head(top_n).copy()
 
 st.subheader("3. Hasil rekomendasi")
-st.caption(f"Menampilkan {len(result)} game indie paling mirip dengan {selected_name} dengan harga maksimal ${budget}.")
+st.caption(f"Menampilkan {len(result)} game simulasi paling mirip dengan {selected_name} dengan harga maksimal ${budget}.")
 
 if result.empty:
     st.warning("Tidak ada rekomendasi pada batas harga tersebut. Naikkan batas harga untuk melihat hasil.")
@@ -183,11 +185,11 @@ else:
 
 with st.expander("Cara kerja sistem"):
     st.write(
-        "Sistem membaca genre dan tag dari game yang dipilih. Genre dan tag tersebut diubah menjadi angka menggunakan TF-IDF, "
-        "kemudian kemiripannya dengan game lain dihitung menggunakan Cosine Similarity. Setelah skor kemiripan diperoleh, "
+        "Sistem membaca genre pendamping dan tag dari game yang dipilih. Genre dan tag tersebut diubah menjadi angka menggunakan TF-IDF, "
+        "kemudian kemiripannya dengan game simulasi lain dihitung menggunakan Cosine Similarity. Setelah skor kemiripan diperoleh, "
         "hasil disaring berdasarkan batas harga yang dipilih pengguna dan diurutkan dari skor tertinggi."
     )
     st.write(
-        "Indie adalah kategori game, bukan genre permainan. Label Indie pada dataset Steam digunakan untuk menyaring game indie, "
-        "sedangkan genre permainannya dilihat dari label seperti Action, Adventure, RPG, Casual, dan Simulation."
+        "Seluruh game pada sistem ini bergenre Simulation. Kata Simulation tidak ikut dihitung kemiripannya karena sudah dimiliki semua game, "
+        "sehingga perbedaan antar game dilihat dari genre pendamping dan tag, seperti Farming Sim, City Builder, Driving, dan Management."
     )
