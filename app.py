@@ -82,13 +82,18 @@ def common_items(selected, candidate):
 def chips(items, css_class="chip"):
     return "".join(f'<span class="{css_class}">{html.escape(str(item))}</span>' for item in items)
 
-def header_image(appid, css_class="game-img"):
-    try:
-        appid = int(appid)
-    except (TypeError, ValueError):
-        return ""
-    url = f"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{appid}/header.jpg"
-    return f'<img class="{css_class}" src="{url}" loading="lazy">'
+def image_url(row):
+    for col in ["header_image", "image_url", "image", "capsule_image"]:
+        val = row.get(col)
+        if isinstance(val, str) and val.startswith("http"):
+            return val
+    for col in ["appid", "app_id", "steam_appid", "id", "AppID", "appId"]:
+        try:
+            appid = int(float(row.get(col)))
+        except (TypeError, ValueError):
+            continue
+        return f"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{appid}/header.jpg"
+    return None
 
 try:
     df = load_data()
@@ -132,9 +137,11 @@ selected_genres = clean_genres(selected["genres"])
 selected_tags = clean_tags(selected["tags"])
 
 st.subheader("2. Game yang dipilih")
+selected_img = image_url(selected)
+if selected_img:
+    st.image(selected_img, width=460)
 st.markdown(f"""
 <div class="card">
-  {header_image(selected.get('appid'), 'selected-img')}
   <div class="game-title">{html.escape(str(selected['name']))}</div>
   <div class="muted"><b>Genre utama:</b> Simulation &nbsp;•&nbsp; <b>Harga:</b> ${selected['price']:.2f} &nbsp;•&nbsp; <b>Rekomendasi pengguna:</b> {int(selected['recommendations']):,}</div>
   <div style="margin-top:14px;"><b>Genre pendamping</b><br>{chips(selected_genres) if selected_genres else '<span style="color:#9fb3c8;">Tidak ada genre pendamping, kemiripan dihitung dari tag</span>'}</div>
@@ -164,9 +171,11 @@ else:
             genres = clean_genres(row["genres"])
             common = row["common"][:6]
             with col:
+                rec_img = image_url(row)
+                if rec_img:
+                    st.image(rec_img, use_container_width=True)
                 st.markdown(f"""
                 <div class="rec-card">
-                  {header_image(row.get('appid'))}
                   <div class="rank">Rekomendasi #{rank}</div>
                   <div class="rec-name">{html.escape(str(row['name']))}</div>
                   <div><span class="price">${row['price']:.2f}</span> &nbsp; <span class="sim">Kemiripan {row['similarity']*100:.2f}%</span></div>
