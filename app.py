@@ -87,8 +87,8 @@ def header_image(appid, css_class="game-img"):
         appid = int(appid)
     except (TypeError, ValueError):
         return ""
-    url = f"https://cdn.akamai.steamstatic.com/steam/apps/{appid}/header.jpg"
-    return f'<img class="{css_class}" src="{url}" loading="lazy" onerror="this.style.display=\'none\'">'
+    url = f"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{appid}/header.jpg"
+    return f'<img class="{css_class}" src="{url}" loading="lazy">'
 
 try:
     df = load_data()
