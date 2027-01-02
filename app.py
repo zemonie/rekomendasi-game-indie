@@ -26,6 +26,8 @@ st.markdown("""
 .price { color: #4ade80; font-size: 22px; font-weight: 800; }
 .sim { color: #facc15; font-weight: 800; }
 .small { color: #cbd5e1; font-size: 14px; line-height: 1.55; }
+.game-img { width: 100%; border-radius: 12px; margin-bottom: 12px; display: block; }
+.selected-img { width: 100%; max-width: 460px; border-radius: 14px; margin-bottom: 16px; display: block; }
 div[data-testid="stMetric"] { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); padding: 16px; border-radius: 16px; }
 div[data-testid="stMetricLabel"] { color: #bfdbfe; }
 div[data-testid="stMetricValue"] { color: white; }
@@ -80,6 +82,14 @@ def common_items(selected, candidate):
 def chips(items, css_class="chip"):
     return "".join(f'<span class="{css_class}">{html.escape(str(item))}</span>' for item in items)
 
+def header_image(appid, css_class="game-img"):
+    try:
+        appid = int(appid)
+    except (TypeError, ValueError):
+        return ""
+    url = f"https://cdn.akamai.steamstatic.com/steam/apps/{appid}/header.jpg"
+    return f'<img class="{css_class}" src="{url}" loading="lazy" onerror="this.style.display=\'none\'">'
+
 try:
     df = load_data()
 except FileNotFoundError:
@@ -98,7 +108,7 @@ st.markdown("""
 col1, col2, col3, col4 = st.columns(4)
 col1.metric("Game Simulasi", f"{len(df):,}".replace(",", "."))
 col2.metric("Harga Median", f"${df['price'].median():.2f}")
-col3.metric("Game Gratis", f"{int((df['price'] == 0).sum()):,}".replace(",", "."))
+col3.metric("Harga Tertinggi", f"${df['price'].max():.2f}")
 col4.metric("Precision@5", "88,8%")
 
 st.write("")
@@ -124,9 +134,10 @@ selected_tags = clean_tags(selected["tags"])
 st.subheader("2. Game yang dipilih")
 st.markdown(f"""
 <div class="card">
+  {header_image(selected.get('appid'), 'selected-img')}
   <div class="game-title">{html.escape(str(selected['name']))}</div>
   <div class="muted"><b>Genre utama:</b> Simulation &nbsp;•&nbsp; <b>Harga:</b> ${selected['price']:.2f} &nbsp;•&nbsp; <b>Rekomendasi pengguna:</b> {int(selected['recommendations']):,}</div>
-  <div style="margin-top:14px;"><b>Genre pendamping</b><br>{chips(selected_genres) if selected_genres else '-'}</div>
+  <div style="margin-top:14px;"><b>Genre pendamping</b><br>{chips(selected_genres) if selected_genres else '<span style="color:#9fb3c8;">Tidak ada genre pendamping, kemiripan dihitung dari tag</span>'}</div>
   <div style="margin-top:10px;"><b>Tag</b><br>{chips(selected_tags, 'tag-chip')}</div>
 </div>
 """.replace(",", "."), unsafe_allow_html=True)
@@ -155,6 +166,7 @@ else:
             with col:
                 st.markdown(f"""
                 <div class="rec-card">
+                  {header_image(row.get('appid'))}
                   <div class="rank">Rekomendasi #{rank}</div>
                   <div class="rec-name">{html.escape(str(row['name']))}</div>
                   <div><span class="price">${row['price']:.2f}</span> &nbsp; <span class="sim">Kemiripan {row['similarity']*100:.2f}%</span></div>
@@ -169,14 +181,14 @@ else:
     with st.expander("Lihat hasil dalam bentuk tabel"):
         display_df = pd.DataFrame({
             "Nama Game": result["name"].values,
-            "Genre": [", ".join(clean_genres(x)) or "-" for x in result["genres"]],
+            "Genre Pendamping": [", ".join(clean_genres(x)) or "Tidak ada" for x in result["genres"]],
             "Harga (USD)": result["price"].values,
             "Kemiripan": [f"{x*100:.2f}%" for x in result["similarity"]],
             "Kesamaan Genre/Tag": [", ".join(x[:6]) if x else "-" for x in result["common"]],
         })
         st.dataframe(display_df, use_container_width=True, hide_index=True, column_config={
             "Nama Game": st.column_config.TextColumn(width="medium"),
-            "Genre": st.column_config.TextColumn(width="medium"),
+            "Genre Pendamping": st.column_config.TextColumn(width="medium"),
             "Harga (USD)": st.column_config.NumberColumn(format="$%.2f", width="small"),
             "Kemiripan": st.column_config.TextColumn(width="small"),
             "Kesamaan Genre/Tag": st.column_config.TextColumn(width="large"),
